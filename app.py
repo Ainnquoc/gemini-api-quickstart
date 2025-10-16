@@ -8,8 +8,9 @@ from flask import (
 )
 from werkzeug.utils import secure_filename
 from PIL import Image
+from docx import Document
 import io
-from dotenv import load_dotenv
+import filetype
 import os
 
 from google import genai
@@ -21,8 +22,12 @@ chat_session = client.chats.create(model="gemini-2.0-flash")
 app = Flask(__name__, static_folder='static', template_folder='templates')
 
 next_message = ""
-next_image = ""
+resource = ""
 
+def read_docx(file_path):
+    doc = Document(file_path)
+    text = "\n".join([para.text for para in doc.paragraphs])
+    return text
 
 def allowed_file(filename):
     """Returns if a filename is supported via its extension"""
@@ -35,7 +40,7 @@ def upload_file():
     """Takes in a file, checks if it is valid,
     and saves it for the next request to the API
     """
-    global next_image
+    global resource
 
     if "file" not in request.files:
         return jsonify(success=False, message="No file part")
@@ -50,7 +55,14 @@ def upload_file():
         # Read the file stream into a BytesIO object
         file_stream = io.BytesIO(file.read())
         file_stream.seek(0)
-        next_image = Image.open(file_stream)
+        kind = filetype.guess(file_stream)
+        if kind == 'jpg' or kind == 'png':
+            resource = Image.open(file_stream)
+        elif kind == 'txt':
+            with open (file_stream, 'r', encoding='utf-8') as f:
+                resource = f.read()
+        elif kind == 'docx':
+            resource = read_docx(file_stream)
 
         return jsonify(
             success=True,
@@ -87,12 +99,12 @@ def stream():
     """
     def generate():
         global next_message
-        global next_image
+        global resource
         assistant_response_content = ""
 
-        if next_image != "":
-            response = chat_session.send_message_stream([next_message, next_image])
-            next_image = ""
+        if resource != "":
+            response = chat_session.send_message_stream([next_message, resource])
+            resource = ""
         else:
             response = chat_session.send_message_stream(next_message)
             next_message = ""
