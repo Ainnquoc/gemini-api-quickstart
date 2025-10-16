@@ -13,11 +13,7 @@ from dotenv import load_dotenv
 import os
 
 from google import genai
-
-# Load environment variables from .env file
-load_dotenv()
-
-ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg"}
+ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg","docx","pdf"}
 
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 chat_session = client.chats.create(model="gemini-2.0-flash")
