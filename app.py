@@ -19,7 +19,7 @@ load_dotenv()
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg"}
 
-client = genai.Client(api_key=os.getenv("GOOGLE_API_KEY"))
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 chat_session = client.chats.create(model="gemini-2.0-flash")
 
 app = Flask(__name__, static_folder='static', template_folder='templates')
